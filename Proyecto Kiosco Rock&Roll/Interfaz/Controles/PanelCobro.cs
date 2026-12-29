@@ -6,7 +6,7 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Controles
     /// <summary>
     /// Elegir cómo se paga y, si hay efectivo, ver el vuelto. Se puede pagar con un medio o con
     /// "Varios medios": se cargan los montos con tarjeta o transferencia y el resto va en efectivo.
-    /// Si se paga algo por transferencia, el total incluye el recargo de los paquetes que lo llevan
+    /// Si se paga algo por transferencia, el total incluye el recargo de los rubros que lo llevan (una vez por rubro)
     /// (ver <see cref="ReglasDeCobro"/>). Enter confirma, Esc cancela.
     /// </summary>
     public class PanelCobro : UserControl
@@ -190,13 +190,9 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Controles
         private void MostrarRecargo()
         {
             var recargo = _reglas.RecargoPorTransferencia(_carrito);
-            // Agrupado por monto: "2 paquetes × $200 + 1 paquete × $300 = $700".
-            var partes = _carrito.Items
-                .Where(i => _reglas.LlevaRecargo(i.Producto))
-                .GroupBy(i => _reglas.RecargoDe(i.Producto))
-                .Select(g => (Paquetes: g.Sum(i => i.Cantidad), Monto: g.Key))
-                .Select(p => $"{(p.Paquetes == 1 ? "1 paquete" : $"{p.Paquetes} paquetes")} × {p.Monto:C0}");
-            var detalle = $"{string.Join(" + ", partes)} = {recargo:C0}";
+            // Uno por rubro, sin importar cuántos paquetes: "$ 200" o "$ 200 + $ 300 = $ 500".
+            var montos = _reglas.RecargosDe(_carrito).Select(r => r.Monto.ToString("C0")).ToList();
+            var detalle = montos.Count > 1 ? $"{string.Join(" + ", montos)} = {recargo:C0}" : $"{recargo:C0}";
             var minimo = _reglas.MinimoTransferencia > 0 ? $"Por transferencia, desde {_reglas.MinimoTransferencia:C0}." : "";
 
             if (recargo > 0 && ConTransferencia)

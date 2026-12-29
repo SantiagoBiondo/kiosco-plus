@@ -385,7 +385,7 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Vistas
             lblAyudaCobro.Name = "lblAyudaCobro";
             lblAyudaCobro.Size = new Size(459, 60);
             lblAyudaCobro.TabIndex = 1;
-            lblAyudaCobro.Text = "Si se paga algo por transferencia, cada paquete de estos rubros se cobra más caro (los sueltos no). Y no se puede transferir menos que el mínimo.";
+            lblAyudaCobro.Text = "Si se paga algo por transferencia y la venta tiene productos de estos rubros, se suma el recargo una sola vez por rubro (no por cada paquete; los sueltos no cuentan). Y no se puede transferir menos que el mínimo.";
             // 
             // lblRubrosConRecargo
             // 
@@ -469,7 +469,7 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Vistas
             lblPorPaquete.Name = "lblPorPaquete";
             lblPorPaquete.Size = new Size(91, 20);
             lblPorPaquete.TabIndex = 3;
-            lblPorPaquete.Text = "por paquete";
+            lblPorPaquete.Text = "por venta";
             // 
             // filaBotonesRecargo
             // 

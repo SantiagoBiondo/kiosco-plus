@@ -106,7 +106,7 @@ public sealed class CobroYPrecioAlVenderConSqliteTests : IDisposable
     }
 
     [Fact]
-    public void PagoPorTransferencia_ConDosRubros_CadaPaqueteConSuRecargo()
+    public void PagoPorTransferencia_ConDosRubros_CadaRubroSumaUnaVez()
     {
         var categorias = new CatalogoServicio<Categoria>(new SqliteCategoriaRepositorio(_base.Conexion));
         var tabacos = new Categoria("Tabacos");
@@ -119,8 +119,9 @@ public sealed class CobroYPrecioAlVenderConSqliteTests : IDisposable
 
         var venta = _ventas.Cobrar(carrito, Cobro.Crear(reglas.TotalACobrar(carrito, true), MedioDePago.TransferenciaQr), reglas);
 
-        Assert.Equal(14700, venta.Total);   // 2 × 5200 + 4300
-        Assert.Equal([5200m, 4300m], _ventas.Detalle(venta.Id)!.Lineas.Select(l => l.PrecioUnitario));
+        Assert.Equal(14500, venta.Total);   // 2 × 5000 + 4000 + 200 + 300
+        Assert.Equal([5200m, 5000m, 4300m], _ventas.Detalle(venta.Id)!.Lineas.Select(l => l.PrecioUnitario));
+        Assert.Equal(8, Leer(_atado).Stock);   // se descuentan los 2 atados, aunque estén en dos renglones
     }
 
     [Fact]
@@ -132,9 +133,9 @@ public sealed class CobroYPrecioAlVenderConSqliteTests : IDisposable
 
         var venta = _ventas.Cobrar(carrito, Cobro.Crear(total, MedioDePago.TransferenciaQr), reglas);
 
-        Assert.Equal(10400, venta.Total);
-        var linea = Assert.Single(_ventas.Detalle(venta.Id)!.Lineas);
-        Assert.Equal(5200, linea.PrecioUnitario);
+        Assert.Equal(10200, venta.Total);   // el recargo va una sola vez
+        Assert.Equal([(1, 5200m), (1, 5000m)],
+            _ventas.Detalle(venta.Id)!.Lineas.Select(l => (l.Cantidad, l.PrecioUnitario)));
     }
 
     [Fact]
@@ -142,12 +143,12 @@ public sealed class CobroYPrecioAlVenderConSqliteTests : IDisposable
     {
         var reglas = _ajustesDeCobro.Leer();
         var carrito = CarritoCon(_atado, 2);
-        var cobro = Cobro.Combinado(10400, [new Pago(MedioDePago.TransferenciaQr, 600)], efectivoRecibido: 10000);
+        var cobro = Cobro.Combinado(10200, [new Pago(MedioDePago.TransferenciaQr, 600)], efectivoRecibido: 10000);
 
         var venta = _ventas.Cobrar(carrito, cobro, reglas);
 
-        Assert.Equal(10400, venta.Total);
-        Assert.Equal(200, cobro.Vuelto);
+        Assert.Equal(10200, venta.Total);
+        Assert.Equal(400, cobro.Vuelto);
     }
 
     [Fact]

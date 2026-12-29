@@ -5,8 +5,8 @@ using KioscoRockAndRoll.Dominio.Repositorios;
 namespace KioscoRockAndRoll.Datos;
 
 /// <summary>
-/// Las reglas para cobrar por transferencia (recargo por paquete de cada rubro y monto mínimo).
-/// Mientras no se cambien en Configuración, vale lo que pidió el kiosco: $200 por paquete de
+/// Las reglas para cobrar por transferencia (recargo de cada rubro, una vez por venta, y monto mínimo).
+/// Mientras no se cambien en Configuración, vale lo que pidió el kiosco: $200 por venta con productos de
 /// la categoría "Cigarrillos" (si existe) y transferencias desde $500.
 /// </summary>
 public sealed class AjustesDeCobro(Ajustes ajustes, ICatalogoRepositorio<Categoria> categorias)
@@ -29,7 +29,7 @@ public sealed class AjustesDeCobro(Ajustes ajustes, ICatalogoRepositorio<Categor
     public void Guardar(ReglasDeCobro reglas)
     {
         var recargos = string.Join(";", reglas.Recargos.Select(r =>
-            $"{r.CategoriaId.ToString(CultureInfo.InvariantCulture)}:{r.PorPaquete.ToString(CultureInfo.InvariantCulture)}"));
+            $"{r.CategoriaId.ToString(CultureInfo.InvariantCulture)}:{r.Monto.ToString(CultureInfo.InvariantCulture)}"));
         ajustes.Guardar(ClaveRecargos, recargos);
         ajustes.Guardar(ClaveMinimo, reglas.MinimoTransferencia.ToString(CultureInfo.InvariantCulture));
         // Lo de antes ya quedó pasado al formato nuevo.

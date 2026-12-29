@@ -40,8 +40,8 @@ public sealed class Venta
     public int Unidades => Lineas.Sum(l => l.Cantidad);
 
     /// <param name="reglas">
-    /// Recargo y mínimo por transferencia. Si se paga algo por transferencia, los paquetes con recargo
-    /// quedan registrados con el precio más alto (así sale en el ticket y en los reportes).
+    /// Recargo y mínimo por transferencia. Si se paga algo por transferencia, el recargo de cada rubro
+    /// queda sumado a una unidad de ese rubro (así sale en el ticket y en los reportes).
     /// </param>
     public static Venta DesdeCarrito(Carrito carrito, Cobro cobro, Turno turno, DateTime fecha, ReglasDeCobro? reglas = null)
     {
@@ -58,11 +58,7 @@ public sealed class Venta
         if (cobro.Total != reglas.TotalACobrar(carrito, conTransferencia))
             throw new InvalidOperationException("El cobro no corresponde al total del carrito.");
 
-        var lineas = carrito.Items
-            .Select(i => new LineaVenta(i.Producto.Id, i.Producto.Nombre, i.Cantidad,
-                reglas.PrecioUnitario(i, conTransferencia), i.CostoUnitario))
-            .ToList();
-        return new Venta(0, turno.Id, fecha, cobro.Pagos, lineas);
+        return new Venta(0, turno.Id, fecha, cobro.Pagos, reglas.LineasDeVenta(carrito, conTransferencia));
     }
 
     public void AsignarId(long id)

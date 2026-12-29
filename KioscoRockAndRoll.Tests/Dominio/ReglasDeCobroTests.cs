@@ -23,12 +23,17 @@ public class ReglasDeCobroTests
     }
 
     [Fact]
-    public void Recargo_SoloParaLosPaquetesDelRubro()
+    public void Recargo_UnaSolaVezPorVenta_SinImportarCuantosPaquetes()
     {
-        var carrito = Carrito((Atado, 2), (Suelto, 3), (Coca, 1));
+        var carrito = Carrito((Atado, 3), (Suelto, 3), (Coca, 1));
 
-        Assert.Equal(2, Reglas.PaquetesConRecargo(carrito));
-        Assert.Equal(400, Reglas.RecargoPorTransferencia(carrito));
+        Assert.Equal(200, Reglas.RecargoPorTransferencia(carrito));
+    }
+
+    [Fact]
+    public void SoloSueltos_NoLlevanRecargo()
+    {
+        Assert.Equal(0, Reglas.RecargoPorTransferencia(Carrito((Suelto, 5), (Coca, 1))));
     }
 
     [Fact]
@@ -37,7 +42,7 @@ public class ReglasDeCobroTests
         var carrito = Carrito((Atado, 2), (Coca, 1));   // 10000 + 1500
 
         Assert.Equal(11500, Reglas.TotalACobrar(carrito, conTransferencia: false));
-        Assert.Equal(11900, Reglas.TotalACobrar(carrito, conTransferencia: true));
+        Assert.Equal(11700, Reglas.TotalACobrar(carrito, conTransferencia: true));
     }
 
     [Fact]
@@ -54,16 +59,20 @@ public class ReglasDeCobroTests
         new([new RecargoDeRubro(Cigarrillos, 200), new RecargoDeRubro(Tabacos, 300)], 500);
 
     [Fact]
-    public void VariosRubros_CadaUnoConSuMonto()
+    public void VariosRubros_CadaUnoSumaSuMontoUnaVez()
     {
-        var carrito = Carrito((Atado, 2), (Tabaco, 1), (Coca, 1));
+        var carrito = Carrito((Atado, 2), (Tabaco, 3), (Coca, 1));
 
         Assert.Equal(200, DosRubros.RecargoDe(Atado));
         Assert.Equal(300, DosRubros.RecargoDe(Tabaco));
         Assert.Equal(0, DosRubros.RecargoDe(Coca));
-        Assert.Equal(3, DosRubros.PaquetesConRecargo(carrito));
-        Assert.Equal(700, DosRubros.RecargoPorTransferencia(carrito));   // 2 × 200 + 1 × 300
-        Assert.Equal(4300, DosRubros.PrecioUnitario(carrito.Items[1], conTransferencia: true));
+        Assert.Equal(500, DosRubros.RecargoPorTransferencia(carrito));   // 200 + 300
+    }
+
+    [Fact]
+    public void SoloUnRubroEnLaVenta_SoloSuRecargo()
+    {
+        Assert.Equal(300, DosRubros.RecargoPorTransferencia(Carrito((Tabaco, 2), (Coca, 1))));
     }
 
     [Fact]
@@ -97,13 +106,43 @@ public class ReglasDeCobroTests
     }
 
     [Fact]
-    public void ElPrecioDelRenglon_IncluyeElRecargo()
+    public void LineasDeVenta_ElRecargoVaEnUnaSolaUnidad()
     {
-        var carrito = Carrito((Atado, 1), (Coca, 1));
+        var carrito = Carrito((Atado, 3), (Coca, 1));
 
-        Assert.Equal(5200, Reglas.PrecioUnitario(carrito.Items[0], conTransferencia: true));
-        Assert.Equal(5000, Reglas.PrecioUnitario(carrito.Items[0], conTransferencia: false));
-        Assert.Equal(1500, Reglas.PrecioUnitario(carrito.Items[1], conTransferencia: true));
+        var lineas = Reglas.LineasDeVenta(carrito, conTransferencia: true);
+
+        Assert.Equal([(1, 5200m), (2, 5000m), (1, 1500m)], lineas.Select(l => (l.Cantidad, l.PrecioUnitario)));
+        Assert.Equal(Reglas.TotalACobrar(carrito, conTransferencia: true), lineas.Sum(l => l.Subtotal));
+        Assert.All(lineas.Take(2), l => Assert.Equal(4000, l.CostoUnitario));
+    }
+
+    [Fact]
+    public void LineasDeVenta_UnaUnidad_NoSeSepara()
+    {
+        var lineas = Reglas.LineasDeVenta(Carrito((Atado, 1)), conTransferencia: true);
+
+        Assert.Equal((1, 5200m), (Assert.Single(lineas).Cantidad, lineas[0].PrecioUnitario));
+    }
+
+    [Fact]
+    public void LineasDeVenta_SinTransferencia_PrecioNormal()
+    {
+        var lineas = Reglas.LineasDeVenta(Carrito((Atado, 3)), conTransferencia: false);
+
+        Assert.Equal((3, 5000m), (Assert.Single(lineas).Cantidad, lineas[0].PrecioUnitario));
+    }
+
+    [Fact]
+    public void LineasDeVenta_DosRenglonesDelMismoRubro_RecargoSoloEnElPrimero()
+    {
+        var otroAtado = Producto.Restaurar(5, "779004", "Philip Morris x20", 4000, 4800, 10, 0, categoriaId: Cigarrillos);
+        var carrito = Carrito((Atado, 1), (otroAtado, 1), (Tabaco, 2));
+
+        var lineas = DosRubros.LineasDeVenta(carrito, conTransferencia: true);
+
+        Assert.Equal([5200m, 4800m, 4300m, 4000m], lineas.Select(l => l.PrecioUnitario));
+        Assert.Equal(carrito.Total + 500, lineas.Sum(l => l.Subtotal));
     }
 
     [Theory]

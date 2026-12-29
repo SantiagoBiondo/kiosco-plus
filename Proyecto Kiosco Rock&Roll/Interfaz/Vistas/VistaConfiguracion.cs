@@ -8,7 +8,7 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Vistas
     /// <summary>
     /// Configuración: la impresora de tickets (cuál usar, de qué ancho es el papel y si se imprime
     /// siempre al cobrar), la apariencia (tema claro u oscuro) y las reglas para cobrar por transferencia
-    /// (recargo por paquete de cada rubro y monto mínimo). Los cambios se guardan apenas se hacen.
+    /// (recargo de cada rubro, una vez por venta, y monto mínimo). Los cambios se guardan apenas se hacen.
     /// <para>
     /// Los controles y su ubicación están en VistaConfiguracion.Designer.cs, así se puede abrir y editar
     /// con el diseñador de Visual Studio. Acá queda lo que el diseñador no puede hacer: cargar las listas
@@ -27,7 +27,7 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Vistas
         private readonly CatalogoServicio<Categoria> _categorias;
         private bool _cargando;
 
-        // Los rubros con recargo por transferencia, cada uno con su monto por paquete.
+        // Los rubros con recargo por transferencia, cada uno con su monto (se cobra una vez por venta).
         private List<RecargoDeRubro> _recargos = [];
         private Dictionary<long, string> _nombreDeRubro = [];
 
@@ -53,7 +53,7 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Vistas
             lstRecargos.Format += (_, e) =>
             {
                 if (e.ListItem is RecargoDeRubro r)
-                    e.Value = $"{NombreDeRubro(r.CategoriaId)}:  + {r.PorPaquete:C0} por paquete";
+                    e.Value = $"{NombreDeRubro(r.CategoriaId)}:  + {r.Monto:C0} por venta";
             };
         }
 
@@ -84,7 +84,7 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Vistas
         {
             if (!_cargando && cmbRubroRecargo.SelectedItem is Opcion<long> rubro
                 && _recargos.FirstOrDefault(r => r.CategoriaId == rubro.Valor) is { } existente)
-                numRecargo.Value = Math.Min(existente.PorPaquete, numRecargo.Maximum);
+                numRecargo.Value = Math.Min(existente.Monto, numRecargo.Maximum);
         }
 
         public override string Titulo => "Configuración";
@@ -206,10 +206,10 @@ namespace Proyecto_Kiosco_Rock_Roll.Interfaz.Vistas
         {
             var recargo = reglas.Recargos.Count == 0
                 ? "Sin recargo por transferencia."
-                : "Por transferencia, cada paquete sale más caro: " +
+                : "Por transferencia, la venta suma una sola vez: " +
                   string.Join(", ", reglas.Recargos
                       .OrderBy(r => NombreDeRubro(r.CategoriaId), StringComparer.CurrentCultureIgnoreCase)
-                      .Select(r => $"{NombreDeRubro(r.CategoriaId)} + {r.PorPaquete:C0}")) + ".";
+                      .Select(r => $"{NombreDeRubro(r.CategoriaId)} + {r.Monto:C0}")) + ".";
             var minimo = reglas.MinimoTransferencia > 0
                 ? $"Se puede transferir desde {reglas.MinimoTransferencia:C0}."
                 : "Se puede transferir cualquier monto.";
